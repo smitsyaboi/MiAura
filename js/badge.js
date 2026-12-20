@@ -7,7 +7,12 @@ import { getTodayDateString, formatDateString } from './dateUtils.js';
 
 const ACTIVE_WINDOW_DAYS = 7;
 const BADGE_TEXT = '•';
-const BADGE_COLOR = '#5fc9c9'; // soft aqua, matches the mood-okay theme tone (not red — this app doesn't nag)
+// On brand: the signature "Fantastique" green (opaque form of --mood-fantastic)
+// with a deep brand-ink dot (--color-text-primary). Not red — this app nudges,
+// it doesn't nag. A white dot washes out on light green, so we use the same
+// ink the rest of the UI draws with, which also keeps strong contrast.
+const BADGE_COLOR = '#8fd98f';
+const BADGE_TEXT_COLOR = '#1a3a4a';
 
 /**
  * Pure decision function: should the "you haven't logged today" badge be shown?
@@ -42,6 +47,9 @@ export async function updateBadge() {
     if (shouldShowBadge(data.moods, todayString)) {
         await chrome.action.setBadgeText({ text: BADGE_TEXT });
         await chrome.action.setBadgeBackgroundColor({ color: BADGE_COLOR });
+        if (chrome.action.setBadgeTextColor) {
+            await chrome.action.setBadgeTextColor({ color: BADGE_TEXT_COLOR });
+        }
     } else {
         await chrome.action.setBadgeText({ text: '' });
     }

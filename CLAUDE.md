@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-MiAura is a published Chrome Web Store extension (Manifest V3, mood tracker, Frutiger Aero aesthetic). It is popup-only: there is no background service worker or content script — all code runs only while the popup is open. There is no build step or framework; `popup.html` loads `popup.js` as an ES module, which imports everything from `js/`.
+MiAura is a published Chrome Web Store extension (Manifest V3, mood tracker, Frutiger Aero aesthetic). It is almost entirely popup-driven — `popup.html` loads `popup.js` as an ES module, which imports everything from `js/` — with one small exception: a minimal background service worker (`background.js`) that recomputes the toolbar "haven't logged today" badge at local midnight, on startup, and on install/update (see `js/badge.js`). There is no content script and no build step or framework.
 
 ## Commands
 
@@ -38,7 +38,7 @@ Vitest with `happy-dom` for DOM tests (`// @vitest-environment happy-dom` pragma
 Version must be bumped in three places: `manifest.json`, `package.json` (+lockfile), and the footer of `README.md`. Store zip contains only runtime files:
 
 ```bash
-zip -r miaura-vX.Y.Z.zip css fonts icons js popup.html popup.js manifest.json LICENSE PRIVACY.md
+zip -r miaura-vX.Y.Z.zip css fonts icons js popup.html popup.js background.js manifest.json LICENSE PRIVACY.md
 ```
 
-The extension's store promise is "no tracking, 100% local, `storage` permission only." Any change that adds permissions or network calls must also update PRIVACY.md, README.md, and the store listing — do not add these casually.
+The extension's store promise is "no tracking, 100% local, no network calls." It requests only `storage` and `alarms` (`alarms` drives the local midnight badge recompute — no network). Any change that adds permissions or network calls must also update PRIVACY.md, README.md, and the store listing — do not add these casually.

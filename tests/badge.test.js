@@ -24,7 +24,8 @@ const chromeStorageMock = {
 
 const actionMock = {
     setBadgeText: vi.fn(() => Promise.resolve()),
-    setBadgeBackgroundColor: vi.fn(() => Promise.resolve())
+    setBadgeBackgroundColor: vi.fn(() => Promise.resolve()),
+    setBadgeTextColor: vi.fn(() => Promise.resolve())
 };
 
 global.chrome = { storage: { local: chromeStorageMock }, action: actionMock };
@@ -100,6 +101,9 @@ describe('updateBadge / clearBadge', () => {
         const [{ color }] = actionMock.setBadgeBackgroundColor.mock.calls[0];
         expect(color.toLowerCase()).not.toBe('#ff0000');
         expect(color.toLowerCase()).not.toContain('red');
+        // On brand: the Fantastique green field with a brand-ink dot
+        expect(color.toLowerCase()).toBe('#8fd98f');
+        expect(actionMock.setBadgeTextColor).toHaveBeenCalledWith({ color: '#1a3a4a' });
     });
 
     it('clears the badge when there is nothing to show', async () => {
