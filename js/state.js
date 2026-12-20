@@ -76,6 +76,12 @@ export function setViewYear(year) {
  */
 export function incrementViewYear() {
     state.viewYear++;
+    // The month kept from an earlier year may lie in the future once the
+    // view reaches the current year
+    const currentMonth = new Date().getMonth();
+    if (state.viewYear >= state.currentYear && state.viewMonth > currentMonth) {
+        state.viewMonth = currentMonth;
+    }
     return state.viewYear;
 }
 

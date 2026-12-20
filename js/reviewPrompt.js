@@ -24,7 +24,7 @@ function showBanner(textKey, loggedDays) {
     banner.innerHTML = `
         <span class="review-text">${t(textKey, lang).replace('{days}', loggedDays)}</span>
         <a class="review-link" id="reviewLink" href="${STORE_URL}" target="_blank">${t('reviewAction', lang)}</a>
-        <button class="review-dismiss" id="reviewDismiss">×</button>
+        <button class="review-dismiss" id="reviewDismiss" aria-label="${t('dismiss', lang)}">×</button>
     `;
 
     document.querySelector('.container').appendChild(banner);

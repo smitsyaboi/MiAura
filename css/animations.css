@@ -206,3 +206,34 @@
     box-shadow: -10px 3px 0 1px rgba(255, 220, 150, 0.5);
     animation: bubbleRiseSlow 2.5s ease-out infinite 0.5s;
 }
+
+/* Keyboard focus: a visible ring on every interactive control */
+.mood-orb:focus-visible,
+.year-arrow:focus-visible,
+.view-btn:focus-visible,
+.view-btn-inline:focus-visible,
+.settings-select:focus-visible,
+.settings-review-link:focus-visible,
+.review-link:focus-visible,
+.review-dismiss:focus-visible,
+.welcome-hello-link:focus-visible,
+.test-btn:focus-visible,
+.test-input:focus-visible {
+    outline: 2px solid var(--color-text-primary);
+    outline-offset: 2px;
+}
+
+.nav-item:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -2px;
+}
+
+/* Honour the OS "reduce motion" setting */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}

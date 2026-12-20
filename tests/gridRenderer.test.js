@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { loadYearGrid } from '../js/gridRenderer.js';
 import { setViewMonth, setViewYear } from '../js/state.js';
+import { formatDateString, getTodayDateString } from '../js/dateUtils.js';
 
 let chromeStore = {};
 global.chrome = {
@@ -27,14 +28,15 @@ function makeData(moodMap = {}, calendarView = 'month') {
     };
 }
 
+// Local dates, never UTC (see CLAUDE.md)
 function todayStr() {
-    return new Date().toISOString().slice(0, 10);
+    return getTodayDateString();
 }
 
 function daysAgo(n) {
     const d = new Date();
     d.setDate(d.getDate() - n);
-    return d.toISOString().slice(0, 10);
+    return formatDateString(d);
 }
 
 // The structural bucketing tests view a fully-past month so that no "today"
@@ -68,6 +70,59 @@ describe('loadYearGrid', () => {
         const now = new Date();
         setViewYear(now.getFullYear());
         setViewMonth(now.getMonth());
+    });
+
+    describe('line gradient', () => {
+        // A bounding-box gradient is not painted on a perfectly flat line
+        // (same mood on consecutive days), so the stroke must use user space.
+        it.each(['week', 'month', 'year'])('uses userSpaceOnUse in %s view', async (view) => {
+            await loadYearGrid(makeData({}, view));
+            const stroke = document.querySelector('#yearGrid linearGradient');
+            expect(stroke.getAttribute('gradientUnits')).toBe('userSpaceOnUse');
+            expect(Number(stroke.getAttribute('x2'))).toBeGreaterThan(Number(stroke.getAttribute('x1')));
+        });
+    });
+
+    describe('colour palette', () => {
+        it('draws dots in the vivid palette when colorTheme is vivid', async () => {
+            const moods = moodsOnDays([2], 1);
+            setViewYear(PAST_YEAR);
+            setViewMonth(PAST_MONTH);
+
+            await loadYearGrid(makeData(moods));
+            const softFill = document.querySelector('#yearGrid .mood-dot').getAttribute('fill');
+
+            const vividData = makeData(moods);
+            vividData.settings.colorTheme = 'vivid';
+            await loadYearGrid(vividData);
+            const vividFill = document.querySelector('#yearGrid .mood-dot').getAttribute('fill');
+
+            expect(vividFill).toBe('rgb(166, 238, 58)');
+            expect(softFill).not.toBe(vividFill);
+        });
+
+        it('tints the area fill and outlines dots from the palette', async () => {
+            const data = makeData(moodsOnDays([2, 5], 1));
+            data.settings.colorTheme = 'strawberry';
+            setViewYear(PAST_YEAR);
+            setViewMonth(PAST_MONTH);
+            await loadYearGrid(data);
+
+            const html = document.getElementById('yearGrid').innerHTML;
+            expect(html).toContain('rgba(248, 64, 142,0.45)');
+            expect(html).not.toContain('80,210,150');
+            const stroke = document.querySelector('#yearGrid .mood-dot').getAttribute('stroke');
+            expect(stroke).toMatch(/^#[0-9a-f]{6}$/);
+            expect(stroke).not.toBe('#ffffff');
+        });
+
+        it('draws a dark under-stroke beneath each wave line', async () => {
+            setViewYear(PAST_YEAR);
+            setViewMonth(PAST_MONTH);
+            await loadYearGrid(makeData(moodsOnDays([2, 5], 2)));
+            expect(document.querySelectorAll('#yearGrid .wave-under').length)
+                .toBe(document.querySelectorAll('#yearGrid .wave-path').length);
+        });
     });
 
     describe('empty state', () => {

@@ -5,7 +5,7 @@
 
 import { migrateIfNeeded, loadData, saveData, setSetting, saveMoodForDate, setTestStreak, clearTestStreak, markReviewed } from './js/storage.js';
 import { clearBadge } from './js/badge.js';
-import { MOOD_THEMES } from './js/themes.js';
+import { getMoodTheme, normalizePalette } from './js/themes.js';
 import { getTodayDateString } from './js/dateUtils.js';
 import {
     initLanguageCache,
@@ -23,13 +23,16 @@ import { maybeShowWelcomeBanner } from './js/welcomeBanner.js';
 /** Currently selected mood level (null if none) */
 let selectedLevel = null;
 
+/** Active colour palette (one of PALETTES in themes.js) */
+let palette = normalizePalette();
+
 /**
  * Applies a mood theme to the page, hero orb, glow, and nav bar
  * @param {number} level - Mood level 1-5
  * @param {boolean} isHover - If true, skip particles
  */
 function applyMoodTheme(level, isHover = false) {
-    const theme = MOOD_THEMES[level] || MOOD_THEMES[3];
+    const theme = getMoodTheme(level, palette);
     const heroOrb = document.getElementById('heroOrb');
     const heroGlow = document.getElementById('heroGlow');
     const colorLabel = document.getElementById('colorLabel');
@@ -50,7 +53,10 @@ function applyMoodTheme(level, isHover = false) {
 
     // Selector orb active state
     document.querySelectorAll('.mood-orb').forEach(o => {
-        o.classList.toggle('active', parseInt(o.dataset.level) === level);
+        const orbLevel = parseInt(o.dataset.level);
+        o.classList.toggle('active', orbLevel === level);
+        // Pressed reflects the saved mood, not a hover/focus preview
+        o.setAttribute('aria-pressed', String(orbLevel === selectedLevel));
     });
 
     // Label
@@ -75,13 +81,50 @@ function applyMoodTheme(level, isHover = false) {
 }
 
 /**
+ * Marks the matching buttons of a toggle group as active, for both the
+ * styling and assistive technology
+ * @param {string} selector - Buttons in the group
+ * @param {Function} isActive - Called with each button, returns boolean
+ */
+function setPressed(selector, isActive) {
+    document.querySelectorAll(selector).forEach(btn => {
+        const on = isActive(btn);
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-pressed', String(on));
+    });
+}
+
+/** Accessible names for icon-only and single-letter controls: element id -> translation key */
+const ARIA_LABEL_KEYS = {
+    navToday: 'today',
+    navCalendar: 'calendar',
+    navSettings: 'settings',
+    prevYear: 'previous',
+    nextYear: 'next',
+    viewWeek: 'week',
+    viewMonth: 'month',
+    viewYear: 'yearTitle'
+};
+
+/**
  * Updates all UI text to the current language
  */
 async function updateLanguage(data) {
     const lang = data ? data.settings.language : (await loadData()).settings.language;
 
+    document.documentElement.lang = lang;
+
     // Update main UI text
     document.getElementById('mainTitle').textContent = t('title', lang);
+
+    // Names for controls that have no visible text
+    for (const [id, key] of Object.entries(ARIA_LABEL_KEYS)) {
+        document.getElementById(id)?.setAttribute('aria-label', t(key, lang));
+    }
+    document.querySelectorAll('.mood-orb').forEach(orb => {
+        const label = getMoodTheme(parseInt(orb.dataset.level), palette).label;
+        orb.setAttribute('aria-label', label[lang] || label.en);
+    });
 
     // Update settings page text
     document.getElementById('settingsTitle').textContent = t('settings', lang);
@@ -89,6 +132,11 @@ async function updateLanguage(data) {
     document.getElementById('counterModeLabel').textContent = t('counter', lang);
     document.getElementById('streakTitle').textContent = t('streak', lang);
     document.getElementById('totalTitle').textContent = t('total', lang);
+    document.getElementById('colorThemeLabel').textContent = t('colors', lang);
+    document.querySelectorAll('#paletteSelect option').forEach(option => {
+        const name = option.value;
+        option.textContent = t(`palette${name.charAt(0).toUpperCase()}${name.slice(1)}`, lang);
+    });
     document.getElementById('testModeLabel').textContent = t('testMode', lang);
     document.getElementById('lovingAppLabel').textContent = t('lovingApp', lang);
     document.getElementById('settingsReviewLink').textContent = t('leaveReview', lang);
@@ -100,16 +148,12 @@ async function updateLanguage(data) {
 
     // Update counter mode button active states
     const counterMode = data ? data.settings.counterMode : (await loadData()).settings.counterMode;
-    document.querySelectorAll('[data-mode]').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.mode === counterMode);
-    });
+    setPressed('[data-mode]', b => b.dataset.mode === counterMode);
 
-    // Update mood label if a level is selected
-    if (selectedLevel) {
-        const theme = MOOD_THEMES[selectedLevel];
-        if (theme) {
-            document.getElementById('colorLabel').textContent = theme.label[lang] || theme.label.en;
-        }
+    // Update the mood label (the default level 3 label shows when nothing is selected)
+    const theme = getMoodTheme(selectedLevel || 3, palette);
+    if (theme) {
+        document.getElementById('colorLabel').textContent = theme.label[lang] || theme.label.en;
     }
 
     // Reload year grid to update tooltips if on calendar page
@@ -138,11 +182,41 @@ function setupCounterModeButtons() {
         btn.addEventListener('click', async () => {
             const mode = btn.dataset.mode;
             await setSetting('counterMode', mode);
-            document.querySelectorAll('[data-mode]').forEach(b => {
-                b.classList.toggle('active', b.dataset.mode === mode);
-            });
+            setPressed('[data-mode]', b => b.dataset.mode === mode);
             await loadYearGrid();
         });
+    });
+}
+
+/**
+ * Applies a colour palette to the page chrome, selector orbs and hero orb
+ * @param {string} name - one of PALETTES
+ */
+function applyPalette(name) {
+    palette = normalizePalette(name);
+    document.body.dataset.palette = palette;
+    document.querySelectorAll('.mood-orb').forEach(orb => {
+        orb.style.background = getMoodTheme(parseInt(orb.dataset.level), palette).orb;
+    });
+    document.getElementById('paletteSelect').value = palette;
+    applyMoodTheme(selectedLevel || 3, !selectedLevel);
+}
+
+/**
+ * Sets up the colour palette dropdown on settings page
+ */
+function setupPaletteSelect() {
+    const select = document.getElementById('paletteSelect');
+    select.addEventListener('change', async () => {
+        try {
+            await setSetting('colorTheme', select.value);
+        } catch (err) {
+            // Keep the dropdown in step with what is actually applied
+            select.value = palette;
+            throw err;
+        }
+        applyPalette(select.value);
+        await loadYearGrid();
     });
 }
 
@@ -154,9 +228,7 @@ async function setupViewToggle() {
         btn.addEventListener('click', async () => {
             const view = btn.dataset.view;
             await setSetting('calendarView', view);
-            document.querySelectorAll('[data-view]').forEach(b => {
-                b.classList.toggle('active', b.dataset.view === view);
-            });
+            setPressed('[data-view]', b => b.dataset.view === view);
             await loadYearGrid();
             syncNavButtonStates(view);
         });
@@ -164,9 +236,7 @@ async function setupViewToggle() {
 
     const data = await loadData();
     const currentView = data.settings.calendarView;
-    document.querySelectorAll('[data-view]').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.view === currentView);
-    });
+    setPressed('[data-view]', b => b.dataset.view === currentView);
 }
 
 /**
@@ -243,9 +313,7 @@ async function init() {
         setViewYear(year);
         setViewMonth(month);
         await setSetting('calendarView', 'month');
-        document.querySelectorAll('[data-view]').forEach(b => {
-            b.classList.toggle('active', b.dataset.view === 'month');
-        });
+        setPressed('[data-view]', b => b.dataset.view === 'month');
         await loadYearGrid();
         syncNavButtonStates('month');
     });
@@ -262,22 +330,13 @@ async function init() {
         setMinViewYear(earliestYear);
     }
 
-    // Set mood orb backgrounds from MOOD_THEMES
-    document.querySelectorAll('.mood-orb').forEach(orb => {
-        const level = parseInt(orb.dataset.level);
-        orb.style.background = MOOD_THEMES[level].orb;
-    });
-
     // Check if today is already logged
     const today = getTodayDateString();
     const todayMood = data.moods[today];
+    if (todayMood) selectedLevel = todayMood.level;
 
-    if (todayMood) {
-        selectedLevel = todayMood.level;
-        applyMoodTheme(todayMood.level);
-    } else {
-        applyMoodTheme(3);
-    }
+    // Colours the selector orbs and the hero orb for the saved palette
+    applyPalette(data.settings.colorTheme);
 
     await updateLanguage(data);
     setupAllEventListeners();
@@ -313,6 +372,7 @@ async function init() {
 
     setupLanguageSelect();
     setupCounterModeButtons();
+    setupPaletteSelect();
     await setupViewToggle();
     setupTestControls();
     setupSettingsReviewLink();
@@ -330,8 +390,16 @@ function setupSettingsReviewLink() {
     const link = document.getElementById('settingsReviewLink');
     if (link) {
         link.href = STORE_URL;
-        link.addEventListener('click', async () => {
-            await markReviewed();
+        // Save before opening the tab: the new tab closes the popup, which
+        // would abandon an in-flight save
+        link.addEventListener('click', async (e) => {
+            e.preventDefault();
+            try {
+                await markReviewed();
+            } finally {
+                // Still open the store if the save failed
+                window.open(STORE_URL, '_blank');
+            }
         });
     }
 }

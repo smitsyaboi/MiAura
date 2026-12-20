@@ -22,17 +22,21 @@ export function showPage(pageId) {
     });
     document.getElementById(pageId).classList.add('active');
 
-    // Fade out mood tint when leaving page 1
-    if (pageId !== 'page1') {
-        const tint = document.getElementById('moodTint');
-        if (tint) tint.style.opacity = '0';
-    }
+    // Fade the mood tint out when leaving page 1 and back in on return
+    const tint = document.getElementById('moodTint');
+    if (tint) tint.style.opacity = pageId === 'page1' ? '1' : '0';
 
     // Sync nav active state
     const pageNavMap = { 'page1': 'navToday', 'page2': 'navCalendar', 'page3': 'navSettings' };
-    document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-    const navId = pageNavMap[pageId];
-    if (navId) document.getElementById(navId)?.classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(item => {
+        item.classList.remove('active');
+        item.removeAttribute('aria-current');
+    });
+    const navItem = document.getElementById(pageNavMap[pageId]);
+    if (navItem) {
+        navItem.classList.add('active');
+        navItem.setAttribute('aria-current', 'page');
+    }
 
     if (pageId !== 'page1') loadYearGrid();
 }
@@ -146,6 +150,22 @@ export function setupMoodSelection(onMoodHover, onMoodSelect) {
         orb.addEventListener('click', () => {
             const level = parseInt(orb.dataset.level);
             onMoodSelect(level);
+        });
+
+        // Keyboard: focus previews like hover, Enter/Space selects
+        orb.addEventListener('focus', () => {
+            onMoodHover(parseInt(orb.dataset.level));
+        });
+
+        orb.addEventListener('blur', () => {
+            onMoodHover(null);
+        });
+
+        orb.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onMoodSelect(parseInt(orb.dataset.level));
+            }
         });
     });
 }

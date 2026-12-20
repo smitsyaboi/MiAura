@@ -14,8 +14,8 @@
             rgba(0, 0, 0, 0.08) 100%
         ),
         linear-gradient(to bottom,
-            rgba(80, 155, 140, 0.95) 0%,
-            rgba(35, 105, 90, 0.99) 100%
+            var(--nav-top) 0%,
+            var(--nav-bottom) 100%
         );
     border-top: 1px solid rgba(255, 255, 255, 0.9);
     box-shadow:
@@ -40,12 +40,17 @@
     transition: all 0.2s ease;
     padding: 8px 18px;
     border-radius: 8px;
-    color: rgba(255, 255, 255, 0.45);
+    color: rgba(255, 255, 255, 0.8);
+}
+
+/* Settings-icon knobs mask the line behind them, so they match the nav bar */
+.nav-knob {
+    fill: var(--nav-bottom);
 }
 
 .nav-item:hover {
     background: rgba(255, 255, 255, 0.15);
-    color: rgba(255, 255, 255, 0.75);
+    color: rgba(255, 255, 255, 0.95);
 }
 
 .nav-item.active {
@@ -66,7 +71,7 @@
 
 .nav-label {
     font-size: 10px;
-    color: #2d4a3e;
+    color: var(--color-label);
     font-weight: 500;
     text-shadow: 0 1px 1px rgba(255, 255, 255, 0.8);
 }
@@ -183,7 +188,7 @@ button:hover {
     font-size: 11px;
     font-weight: 600;
     color: #1a3a4a;
-    opacity: 0.6;
+    opacity: 0.85;
     white-space: nowrap;
     flex-shrink: 0;
     max-width: 120px;
@@ -207,7 +212,7 @@ button:hover {
 .days-word {
     font-size: 11px;
     font-weight: 600;
-    color: #2d4a3e;
+    color: var(--color-label);
     line-height: 1;
 }
 
@@ -247,9 +252,9 @@ button:hover {
 .mood-title {
     font-size: 17px;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.92);
+    color: var(--color-text-primary);
     text-align: center;
-    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.2);
+    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.7);
     line-height: 1.3;
     letter-spacing: 0.2px;
     margin: 0;
@@ -367,8 +372,8 @@ button:hover {
 .mood-label {
     font-size: 16px;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.95);
-    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.2);
+    color: var(--color-text-primary);
+    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.7);
     text-align: center;
     letter-spacing: 0.4px;
     min-height: 24px;
@@ -542,7 +547,7 @@ button:hover {
 .settings-label {
     font-size: 13px;
     font-weight: 600;
-    color: #2d4a3e;
+    color: var(--color-label);
     text-shadow: 0 1px 1px rgba(255, 255, 255, 0.8);
 }
 
@@ -561,7 +566,7 @@ button:hover {
     background: transparent;
     border: none;
     border-radius: var(--border-radius-sm);
-    color: #5a7a6e;
+    color: var(--color-label);
     cursor: pointer;
     transition: all var(--transition-fast);
     box-shadow: none;
@@ -575,10 +580,8 @@ button:hover {
 }
 
 .view-btn.active {
-    background: linear-gradient(135deg,
-        rgba(144, 238, 144, 0.6),
-        rgba(120, 220, 180, 0.5));
-    color: #2d4a3e;
+    background: var(--active-gradient);
+    color: var(--color-label);
     box-shadow:
         0 1px 4px rgba(0, 0, 0, 0.1),
         inset 0 1px 0 rgba(255, 255, 255, 0.6);
@@ -606,7 +609,7 @@ button:hover {
     background: transparent;
     border: none;
     border-radius: 8px;
-    color: rgba(26, 58, 74, 0.5);
+    color: rgba(26, 58, 74, 0.8);
     cursor: pointer;
     transition: all var(--transition-fast);
     box-shadow: none;
@@ -630,7 +633,7 @@ button:hover {
 .settings-section h2 {
     font-size: 14px;
     font-weight: 600;
-    color: #2d4a3e;
+    color: var(--color-label);
     margin: 0 0 15px 0;
     text-shadow: 0 1px 1px rgba(255, 255, 255, 0.8);
 }
@@ -652,7 +655,7 @@ button:hover {
         rgba(255, 255, 255, 0.2));
     border: 1px solid rgba(255, 255, 255, 0.4);
     border-radius: var(--border-radius-md);
-    color: #2d4a3e;
+    color: var(--color-label);
     cursor: pointer;
     transition: all var(--transition-normal);
     box-shadow:
@@ -696,7 +699,7 @@ button:hover {
         rgba(255, 255, 255, 0.25));
     border: 1px solid rgba(255, 255, 255, 0.5);
     border-radius: var(--border-radius-sm);
-    color: #2d4a3e;
+    color: var(--color-label);
     cursor: pointer;
     appearance: none;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%232d4a3e' d='M3 4.5L6 8l3-3.5H3z'/%3E%3C/svg%3E");
@@ -717,9 +720,9 @@ button:hover {
 
 .settings-select:focus {
     outline: none;
-    border-color: rgba(144, 238, 144, 0.6);
+    border-color: rgba(var(--accent-rgb), 0.8);
     box-shadow:
-        0 2px 8px rgba(144, 238, 144, 0.2),
+        0 2px 8px rgba(var(--accent-rgb), 0.3),
         inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
@@ -740,7 +743,7 @@ button:hover {
         rgba(255, 255, 255, 0.2));
     border: 1px solid rgba(255, 255, 255, 0.4);
     border-radius: var(--border-radius-md);
-    color: #2d4a3e;
+    color: var(--color-label);
     cursor: pointer;
     transition: all var(--transition-normal);
     box-shadow:
@@ -838,7 +841,7 @@ button:hover {
     border-radius: var(--border-radius-md);
     background: rgba(255, 255, 255, 0.5);
     font-size: 13px;
-    color: #2d4a3e;
+    color: var(--color-label);
     text-align: center;
 }
 

@@ -12,10 +12,9 @@ const ALARM_NAME = 'miaura-badge-recompute';
 function scheduleMidnightAlarm() {
     const now = new Date();
     const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 5);
-    chrome.alarms.create(ALARM_NAME, {
-        when: nextMidnight.getTime(),
-        periodInMinutes: 24 * 60
-    });
+    // One-shot, re-armed each time it fires: a fixed 24h period drifts off
+    // local midnight after a daylight-saving change
+    chrome.alarms.create(ALARM_NAME, { when: nextMidnight.getTime() });
 }
 
 chrome.runtime.onInstalled.addListener(() => {
@@ -30,6 +29,7 @@ chrome.runtime.onStartup.addListener(() => {
 
 chrome.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === ALARM_NAME) {
+        scheduleMidnightAlarm();
         updateBadge();
     }
 });

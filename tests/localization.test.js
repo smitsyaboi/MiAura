@@ -51,7 +51,7 @@ describe('localization', () => {
         it('should update cached language after set', async () => {
             await setCurrentLanguage('pt');
             // t() uses the cache
-            expect(t('title')).toContain('Ola');
+            expect(t('title')).toContain('Olá');
         });
     });
 
@@ -85,7 +85,7 @@ describe('localization', () => {
         });
 
         it('should return Portuguese title', () => {
-            expect(t('title', 'pt')).toContain('Ola');
+            expect(t('title', 'pt')).toContain('Olá');
         });
 
         it('should return English settings', () => {
@@ -93,13 +93,13 @@ describe('localization', () => {
         });
 
         it('should return French settings', () => {
-            expect(t('settings', 'fr')).toBe('Parametres');
+            expect(t('settings', 'fr')).toBe('Paramètres');
         });
 
         it('should return streak translation', () => {
             expect(t('dayStreak', 'en')).toBe('streak');
-            expect(t('dayStreak', 'fr')).toBe('serie');
-            expect(t('dayStreak', 'pt')).toBe('sequencia');
+            expect(t('dayStreak', 'fr')).toBe('série');
+            expect(t('dayStreak', 'pt')).toBe('sequência');
         });
 
         it('should use cached language when not specified', () => {
@@ -118,7 +118,7 @@ describe('localization', () => {
         });
 
         it('should return Portuguese mood label for Fantastic', () => {
-            expect(getMoodLabel('rgba(144, 238, 144, 0.9)', 'pt')).toBe('Fantastico');
+            expect(getMoodLabel('rgba(144, 238, 144, 0.9)', 'pt')).toBe('Fantástico');
         });
 
         it('should return correct labels for all mood levels', () => {

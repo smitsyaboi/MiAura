@@ -22,6 +22,17 @@ export function initNavigation() {
     const navCalendar = document.getElementById('navCalendar');
     const navSettings = document.getElementById('navSettings');
 
+    // The nav items are divs with role="button": make Enter/Space activate them
+    [navToday, navCalendar, navSettings].forEach(item => {
+        if (!item) return;
+        item.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                item.click();
+            }
+        });
+    });
+
     if (navToday) {
         navToday.addEventListener('click', () => {
             showPage('page1');

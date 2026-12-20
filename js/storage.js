@@ -2,7 +2,7 @@
  * Storage module - handles all chrome.storage.local operations for mood data
  *
  * Schema (miAura_v2):
- *   { version: 2, settings: { language, counterMode, calendarView }, moods: { "YYYY-MM-DD": { level, timestamp, isTest? } } }
+ *   { version: 2, settings: { language, counterMode, calendarView, colorTheme? }, moods: { "YYYY-MM-DD": { level, timestamp, isTest? } } }
  *
  * Data safety: saveData() validates the object and refuses writes that would
  * drop real logged days; the first save of each day snapshots the previous

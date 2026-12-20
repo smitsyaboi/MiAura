@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
     getSelectedColor,
     setSelectedColor,
@@ -240,6 +240,21 @@ describe('state', () => {
             expect(getViewYear()).toBe(currentYear + 1);
             incrementViewYear();
             expect(getViewYear()).toBe(currentYear + 2);
+        });
+
+        it('clamps a future month when stepping forward into the current year', () => {
+            const currentYear = getActualYear();
+            vi.useFakeTimers();
+            vi.setSystemTime(new Date(currentYear, 2, 15));
+            try {
+                setViewYear(currentYear - 1);
+                setViewMonth(10);
+                incrementViewYear();
+                expect(getViewYear()).toBe(currentYear);
+                expect(getViewMonth()).toBe(2);
+            } finally {
+                vi.useRealTimers();
+            }
         });
 
         it('should handle navigation to year 2030', () => {

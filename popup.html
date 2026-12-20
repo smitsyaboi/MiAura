@@ -26,15 +26,15 @@
                 <div class="particles" id="particles"></div>
             </div>
 
-            <div class="mood-selector" id="moodSelector">
-                <div class="mood-orb" data-level="1"></div>
-                <div class="mood-orb" data-level="2"></div>
-                <div class="mood-orb" data-level="3"></div>
-                <div class="mood-orb" data-level="4"></div>
-                <div class="mood-orb" data-level="5"></div>
+            <div class="mood-selector" id="moodSelector" role="group" aria-labelledby="mainTitle">
+                <div class="mood-orb" data-level="1" role="button" tabindex="0" aria-pressed="false"></div>
+                <div class="mood-orb" data-level="2" role="button" tabindex="0" aria-pressed="false"></div>
+                <div class="mood-orb" data-level="3" role="button" tabindex="0" aria-pressed="false"></div>
+                <div class="mood-orb" data-level="4" role="button" tabindex="0" aria-pressed="false"></div>
+                <div class="mood-orb" data-level="5" role="button" tabindex="0" aria-pressed="false"></div>
             </div>
 
-            <p class="mood-label" id="colorLabel"></p>
+            <p class="mood-label" id="colorLabel" aria-live="polite"></p>
         </div>
 
         <!-- Page 2: Year Calendar -->
@@ -42,9 +42,9 @@
             <div class="year-header">
                 <div class="year-nav-row">
                     <div class="year-nav-container">
-                        <button class="year-arrow" id="prevYear">‹</button>
+                        <button class="year-arrow" id="prevYear" aria-label="Previous">‹</button>
                         <span id="yearDisplay">2026</span>
-                        <button class="year-arrow" id="nextYear">›</button>
+                        <button class="year-arrow" id="nextYear" aria-label="Next">›</button>
                     </div>
                     <span id="loggedDays">0 days</span>
                 </div>
@@ -73,15 +73,26 @@
                         </button>
                     </div>
                 </div>
+                <div class="settings-row">
+                    <label class="settings-label" id="colorThemeLabel" for="paletteSelect">Colours</label>
+                    <select class="settings-select" id="paletteSelect">
+                        <option value="soft">Soft</option>
+                        <option value="vivid">Vivid</option>
+                        <option value="strawberry">Strawberry Milk</option>
+                        <option value="bubblepop">Bubble Pop</option>
+                        <option value="sunset">Sunset</option>
+                        <option value="ocean">Ocean</option>
+                    </select>
+                </div>
             </div>
 
             <div class="settings-section settings-compact">
                 <div class="settings-row">
-                    <span class="settings-label" id="languageLabel">Language</span>
+                    <label class="settings-label" id="languageLabel" for="languageSelect">Language</label>
                     <select class="settings-select" id="languageSelect">
                         <option value="en">English</option>
-                        <option value="fr">Francais</option>
-                        <option value="pt">Portugues</option>
+                        <option value="fr">Français</option>
+                        <option value="pt">Português</option>
                         <option value="de">Deutsch</option>
                         <option value="sv">Svenska</option>
                     </select>
@@ -115,18 +126,18 @@
         </div>
     </div>
 
-    <div class="vista-nav">
-        <div class="nav-item active" id="navToday">
+    <div class="vista-nav" role="navigation">
+        <div class="nav-item active" id="navToday" role="button" tabindex="0" aria-label="Today" aria-current="page">
             <div class="nav-icon">
-                <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="1.5"/>
                     <circle cx="11" cy="11" r="2.5" fill="currentColor"/>
                 </svg>
             </div>
         </div>
-        <div class="nav-item" id="navCalendar">
+        <div class="nav-item" id="navCalendar" role="button" tabindex="0" aria-label="Calendar">
             <div class="nav-icon">
-                <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <circle cx="7" cy="7" r="1.5" fill="currentColor"/>
                     <circle cx="11" cy="7" r="1.5" fill="currentColor"/>
                     <circle cx="15" cy="7" r="1.5" fill="currentColor"/>
@@ -139,13 +150,13 @@
                 </svg>
             </div>
         </div>
-        <div class="nav-item" id="navSettings">
+        <div class="nav-item" id="navSettings" role="button" tabindex="0" aria-label="Settings">
             <div class="nav-icon">
-                <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <line x1="5" y1="8" x2="17" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                    <circle cx="9" cy="8" r="2.5" fill="rgba(35, 105, 90, 0.99)" stroke="currentColor" stroke-width="1.5"/>
+                    <circle cx="9" cy="8" r="2.5" class="nav-knob" stroke="currentColor" stroke-width="1.5"/>
                     <line x1="5" y1="14" x2="17" y2="14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                    <circle cx="14" cy="14" r="2.5" fill="rgba(35, 105, 90, 0.99)" stroke="currentColor" stroke-width="1.5"/>
+                    <circle cx="14" cy="14" r="2.5" class="nav-knob" stroke="currentColor" stroke-width="1.5"/>
                 </svg>
             </div>
         </div>

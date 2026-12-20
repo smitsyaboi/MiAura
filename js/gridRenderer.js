@@ -6,6 +6,7 @@ import { loadData, calculateStreakFromMoods, getStreakHeatLevel } from './storag
 import { generateYearDates, getTodayDateString, formatDateForDisplay, formatDateString } from './dateUtils.js';
 import { t, getCachedLanguage } from './localization.js';
 import { getViewYear, getActualYear, getViewMonth, getViewWeekStart } from './state.js';
+import { getGraphStyle } from './themes.js';
 
 const LEVEL_TO_Y = {
     1: 25,
@@ -17,13 +18,18 @@ const LEVEL_TO_Y = {
 const BASELINE_Y = 240;
 const UNLOGGED_Y = 240;
 
-const WAVE_COLORS = {
-    1: 'rgba(100, 225, 140, 0.95)',
-    2: 'rgba(80, 205, 185, 0.92)',
-    3: 'rgba(80, 195, 215, 0.90)',
-    4: 'rgba(120, 165, 215, 0.88)',
-    5: 'rgba(150, 155, 210, 0.85)',
-};
+// Graph colours for the active palette; refreshed on every loadYearGrid()
+let graphStyle = getGraphStyle();
+let waveColors = graphStyle.line;
+
+// Soft dark line drawn under the coloured wave so light colours (yellows,
+// pale greens) keep an edge against the pale card
+const UNDER_STROKE = 'rgba(26,58,74,0.2)';
+
+function fillGradientStops() {
+    return `<stop offset="0%" stop-color="rgba(${graphStyle.fillRgb},0.45)"/>
+                <stop offset="100%" stop-color="rgba(${graphStyle.fillRgb},0)"/>`;
+}
 
 // Maps a (possibly fractional, e.g. weekly-averaged) level to a y coordinate
 function levelToY(level) {
@@ -84,6 +90,9 @@ function filledPath(points, baselineY) {
 // Animates the graph as one continuous left-to-right pass: solid segments
 // draw in, dashed gap connectors and dots fade in when the "pen" reaches them.
 function animateWavePaths(grid) {
+    // Respect the OS "reduce motion" setting: show the finished graph at once
+    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
     const strokes = [...grid.querySelectorAll('[data-ax1]')];
     if (strokes.length === 0) return;
 
@@ -96,7 +105,10 @@ function animateWavePaths(grid) {
     strokes.forEach(el => {
         const delay = timeAt(parseFloat(el.dataset.ax1));
         const dur = Math.max(0.15, timeAt(parseFloat(el.dataset.ax2)) - delay);
-        if (el.classList.contains('wave-path') && typeof el.getTotalLength === 'function') {
+        // The under-stroke draws in with its line; fading it in separately
+        // shows a grey ghost of the whole curve ahead of the pen
+        const drawsIn = el.classList.contains('wave-path') || el.classList.contains('wave-under');
+        if (drawsIn && typeof el.getTotalLength === 'function') {
             const length = el.getTotalLength();
             el.style.strokeDasharray = length;
             el.style.strokeDashoffset = length;
@@ -155,6 +167,7 @@ function buildSegmentPaths(points, gradId, fillGradId, { dots = true } = {}) {
     const segments = buildSegments(points);
     let fills = '';
     let connectors = '';
+    let unders = '';
     let lines = '';
     let dotsSVG = '';
 
@@ -163,7 +176,9 @@ function buildSegmentPaths(points, gradId, fillGradId, { dots = true } = {}) {
             const ax1 = segment[0].x.toFixed(1);
             const ax2 = segment[segment.length - 1].x.toFixed(1);
             fills += `<path d="${filledPath(segment, BASELINE_Y)}" class="wave-fill" data-ax1="${ax1}" data-ax2="${ax2}" fill="url(#${fillGradId})" opacity="0.4"/>`;
-            lines += `<path d="${smoothPath(segment)}" class="wave-path" data-ax1="${ax1}" data-ax2="${ax2}" stroke="url(#${gradId})" stroke-width="2" stroke-linecap="round" fill="none"/>`;
+            const linePath = smoothPath(segment);
+            unders += `<path d="${linePath}" class="wave-under" data-ax1="${ax1}" data-ax2="${ax2}" stroke="${UNDER_STROKE}" stroke-width="3.5" stroke-linecap="round" fill="none"/>`;
+            lines += `<path d="${linePath}" class="wave-path" data-ax1="${ax1}" data-ax2="${ax2}" stroke="url(#${gradId})" stroke-width="2" stroke-linecap="round" fill="none"/>`;
         }
     });
 
@@ -175,15 +190,15 @@ function buildSegmentPaths(points, gradId, fillGradId, { dots = true } = {}) {
 
     if (dots) {
         points.filter(p => p.isLogged).forEach(point => {
-            const color = WAVE_COLORS[point.level] || WAVE_COLORS[3];
+            const color = waveColors[point.level] || waveColors[3];
             if (point.isToday) {
                 dotsSVG += `<circle cx="${point.x}" cy="${point.y}" r="5" class="today-halo" fill="none" stroke="${color}" stroke-width="1" opacity="0.4"/>`;
             }
-            dotsSVG += `<circle cx="${point.x}" cy="${point.y}" r="3.5" class="mood-dot" fill="${color}" stroke="rgba(255,255,255,0.9)" stroke-width="1.5"/>`;
+            dotsSVG += `<circle cx="${point.x}" cy="${point.y}" r="3.5" class="mood-dot" fill="${color}" stroke="${graphStyle.dotStroke[point.level] || graphStyle.dotStroke[3]}" stroke-width="1.5"/>`;
         });
     }
 
-    return fills + connectors + lines + dotsSVG;
+    return fills + connectors + unders + lines + dotsSVG;
 }
 
 // todayX overrides the today-marker position for aggregated views, where the
@@ -197,13 +212,13 @@ function buildWaveSVG(points, width, height, labels, todayX = null) {
 
     // Build line gradient stops from all logged points
     let lineGradStops = '';
+    const minX = points.length > 0 ? points[0].x : 0;
+    const maxX = points.length > 0 ? points[points.length - 1].x : width;
     if (loggedPoints.length > 0) {
-        const minX = points[0].x;
-        const maxX = points[points.length - 1].x;
         const range = maxX - minX || 1;
         loggedPoints.forEach(p => {
             const offset = ((p.x - minX) / range * 100).toFixed(1);
-            lineGradStops += `<stop offset="${offset}%" stop-color="${WAVE_COLORS[p.level] || WAVE_COLORS[3]}"/>`;
+            lineGradStops += `<stop offset="${offset}%" stop-color="${waveColors[p.level] || waveColors[3]}"/>`;
         });
     }
 
@@ -220,19 +235,20 @@ function buildWaveSVG(points, width, height, labels, todayX = null) {
     if (markerX !== null) {
         const todayLabel = t('today', getCachedLanguage());
         todayMarker = `<line x1="${markerX}" y1="12" x2="${markerX}" y2="${BASELINE_Y}" stroke="rgba(26,58,74,0.2)" stroke-width="0.75" stroke-dasharray="3 2"/>`;
-        todayMarker += `<text x="${markerX}" y="10" text-anchor="middle" font-size="7" font-family="Fredoka, sans-serif" fill="rgba(26,58,74,0.55)">${todayLabel}</text>`;
+        todayMarker += `<text x="${markerX}" y="10" text-anchor="middle" font-size="7" font-family="Fredoka, sans-serif" fill="rgba(26,58,74,0.75)">${todayLabel}</text>`;
     }
 
     const labelsSVG = labels || '';
 
     return `<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block;max-width:100%;overflow:hidden;">
         <defs>
-            <linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="0%">
-                ${lineGradStops || '<stop offset="0%" stop-color="rgba(80,195,215,0.9)"/>'}
+            <!-- userSpaceOnUse: stops are positioned across the whole graph, and a
+                 bounding-box gradient is not painted at all on a flat line -->
+            <linearGradient id="${gradId}" gradientUnits="userSpaceOnUse" x1="${minX}" y1="0" x2="${maxX > minX ? maxX : minX + 1}" y2="0">
+                ${lineGradStops || `<stop offset="0%" stop-color="${waveColors[3]}"/>`}
             </linearGradient>
             <linearGradient id="${fillGradId}" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="rgba(80,210,150,0.45)"/>
-                <stop offset="100%" stop-color="rgba(80,210,150,0)"/>
+                ${fillGradientStops()}
             </linearGradient>
         </defs>
         ${gridLines}
@@ -316,7 +332,7 @@ function renderYearGrid(moods, language) {
     let labels = '';
     for (let m = 0; m < 12; m++) {
         const dayOfYear = new Date(viewYear, m, 1);
-        const dayIdx = Math.floor((dayOfYear - startOfYear) / 86400000);
+        const dayIdx = Math.round((dayOfYear - startOfYear) / 86400000);
         const x = (dayIdx / (yearDates.length - 1)) * 296;
         if (m > 0) {
             labels += `<line x1="${x}" y1="228" x2="${x}" y2="238" stroke="rgba(26,58,74,0.2)" stroke-width="0.5"/>`;
@@ -324,11 +340,11 @@ function renderYearGrid(moods, language) {
         const labelX = m < 11
             ? x + ((new Date(viewYear, m + 1, 1) - dayOfYear) / 86400000 / (yearDates.length - 1) * 296) / 2
             : x + ((yearDates.length - 1 - dayIdx) / (yearDates.length - 1) * 296) / 2;
-        labels += `<text x="${labelX}" y="253" text-anchor="middle" font-size="8" font-family="Fredoka, sans-serif" fill="rgba(26,58,74,0.45)">${monthLabels[m]}</text>`;
+        labels += `<text x="${labelX}" y="253" text-anchor="middle" font-size="8" font-family="Fredoka, sans-serif" fill="rgba(26,58,74,0.7)">${monthLabels[m]}</text>`;
 
         if (viewYear < currentYear || m <= now.getMonth()) {
             const endIdx = Math.min(
-                Math.floor((new Date(viewYear, m + 1, 0) - startOfYear) / 86400000),
+                Math.round((new Date(viewYear, m + 1, 0) - startOfYear) / 86400000),
                 yearDates.length - 1
             );
             const x2 = (endIdx / (yearDates.length - 1)) * 296;
@@ -347,7 +363,7 @@ function renderYearGrid(moods, language) {
         const range = 296;
         loggedPts.forEach(p => {
             const offset = (p.x / range * 100).toFixed(1);
-            lineGradStops += `<stop offset="${offset}%" stop-color="${WAVE_COLORS[p.level] || WAVE_COLORS[3]}"/>`;
+            lineGradStops += `<stop offset="${offset}%" stop-color="${waveColors[p.level] || waveColors[3]}"/>`;
         });
     }
 
@@ -364,11 +380,11 @@ function renderYearGrid(moods, language) {
     if (todayX !== null) {
         const todayLabel = t('today', language);
         todayMarker = `<line x1="${todayX}" y1="12" x2="${todayX}" y2="${BASELINE_Y}" stroke="rgba(26,58,74,0.2)" stroke-width="0.75" stroke-dasharray="3 2"/>`;
-        todayMarker += `<text x="${todayX}" y="10" text-anchor="middle" font-size="7" font-family="Fredoka, sans-serif" fill="rgba(26,58,74,0.55)">${todayLabel}</text>`;
+        todayMarker += `<text x="${todayX}" y="10" text-anchor="middle" font-size="7" font-family="Fredoka, sans-serif" fill="rgba(26,58,74,0.75)">${todayLabel}</text>`;
         if (todayPt && todayPt.isLogged) {
-            const color = WAVE_COLORS[todayPt.level] || WAVE_COLORS[3];
+            const color = waveColors[todayPt.level] || waveColors[3];
             todayDot = `<circle cx="${todayPt.x}" cy="${todayPt.y}" r="5" class="today-halo" fill="none" stroke="${color}" stroke-width="1" opacity="0.4"/>`;
-            todayDot += `<circle cx="${todayPt.x}" cy="${todayPt.y}" r="3.5" class="mood-dot" fill="${color}" stroke="white" stroke-width="1.5"/>`;
+            todayDot += `<circle cx="${todayPt.x}" cy="${todayPt.y}" r="3.5" class="mood-dot" fill="${color}" stroke="${graphStyle.dotStroke[todayPt.level] || graphStyle.dotStroke[3]}" stroke-width="1.5"/>`;
         }
     }
 
@@ -388,12 +404,11 @@ function renderYearGrid(moods, language) {
 
     const svg = `<svg viewBox="0 0 296 260" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block;max-width:100%;overflow:hidden;">
         <defs>
-            <linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="0%">
-                ${lineGradStops || '<stop offset="0%" stop-color="rgba(80,195,215,0.9)"/>'}
+            <linearGradient id="${gradId}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="296" y2="0">
+                ${lineGradStops || `<stop offset="0%" stop-color="${waveColors[3]}"/>`}
             </linearGradient>
             <linearGradient id="${fillGradId}" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="rgba(80,210,150,0.45)"/>
-                <stop offset="100%" stop-color="rgba(80,210,150,0)"/>
+                ${fillGradientStops()}
             </linearGradient>
         </defs>
         ${fadeStyle}
@@ -491,7 +506,7 @@ function renderMonthGrid(moods) {
         const x = xForDay(day);
         const dateString = formatDateString(new Date(viewYear, viewMonth, day));
         const isToday = dateString === today;
-        const fill = isToday ? 'rgba(26,58,74,0.8)' : 'rgba(26,58,74,0.4)';
+        const fill = isToday ? 'rgba(26,58,74,0.9)' : 'rgba(26,58,74,0.7)';
         const weight = isToday ? 'font-weight="600"' : '';
         labels += `<text x="${x}" y="253" text-anchor="middle" font-size="8" font-family="Fredoka, sans-serif" fill="${fill}" ${weight}>${day}</text>`;
     });
@@ -546,14 +561,14 @@ function renderWeekGrid(moods, language) {
 
     // Y-axis mood labels
     let axisLabels = '';
-    axisLabels += `<text x="4" y="30" font-size="7" font-family="Fredoka, sans-serif" fill="rgba(26,58,74,0.3)">${t('fantastic', language)}</text>`;
-    axisLabels += `<text x="4" y="128" font-size="7" font-family="Fredoka, sans-serif" fill="rgba(26,58,74,0.3)">${t('okay', language)}</text>`;
-    axisLabels += `<text x="4" y="210" font-size="7" font-family="Fredoka, sans-serif" fill="rgba(26,58,74,0.3)">${t('down', language)}</text>`;
+    axisLabels += `<text x="4" y="30" font-size="7" font-family="Fredoka, sans-serif" fill="rgba(26,58,74,0.7)">${t('fantastic', language)}</text>`;
+    axisLabels += `<text x="4" y="128" font-size="7" font-family="Fredoka, sans-serif" fill="rgba(26,58,74,0.7)">${t('okay', language)}</text>`;
+    axisLabels += `<text x="4" y="210" font-size="7" font-family="Fredoka, sans-serif" fill="rgba(26,58,74,0.7)">${t('down', language)}</text>`;
 
     // Day labels below
     let labels = axisLabels;
     dayLabels.forEach(({ x, label, isToday }) => {
-        const fill = isToday ? 'rgba(26,58,74,0.8)' : 'rgba(26,58,74,0.4)';
+        const fill = isToday ? 'rgba(26,58,74,0.9)' : 'rgba(26,58,74,0.7)';
         const weight = isToday ? 'font-weight="600"' : '';
         labels += `<text x="${x}" y="253" text-anchor="middle" font-size="8" font-family="Fredoka, sans-serif" fill="${fill}" ${weight}>${label}</text>`;
         if (isToday) {
@@ -641,6 +656,8 @@ export async function loadYearGrid(data = null) {
     const calendarView = data.settings.calendarView;
     const language = data.settings.language;
     const moods = data.moods;
+    graphStyle = getGraphStyle(data.settings.colorTheme);
+    waveColors = graphStyle.line;
     const grid = document.getElementById('yearGrid');
     let loggedCount;
 
@@ -657,6 +674,14 @@ export async function loadYearGrid(data = null) {
     }
 
     updateDisplayHeader(loggedCount, data);
+
+    // Text alternative for the chart: the period shown and how much is logged
+    const svg = grid ? grid.querySelector('svg') : null;
+    if (svg) {
+        const period = document.getElementById('yearDisplay')?.textContent || '';
+        svg.setAttribute('role', 'img');
+        svg.setAttribute('aria-label', `${period}: ${loggedCount} ${t('daysLogged', language)}`);
+    }
 
     if (grid) {
         animateWavePaths(grid);

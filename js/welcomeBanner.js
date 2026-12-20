@@ -22,7 +22,7 @@ function showWelcomeBanner() {
     banner.id = 'welcomeBanner';
     banner.className = 'welcome-banner';
     banner.innerHTML = `
-        <button class="review-dismiss" id="welcomeDismiss">×</button>
+        <button class="review-dismiss" id="welcomeDismiss" aria-label="${t('dismiss', lang)}">×</button>
         <p class="welcome-title">${t('welcomeTitle', lang)}</p>
         <p class="welcome-body">${t('welcomeBody', lang)}</p>
         <div class="welcome-actions">
