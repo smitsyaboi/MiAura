@@ -90,5 +90,5 @@ Found a bug or have a suggestion? Please include:
 
 ---
 
-**Version:** 1.4.3  
+**Version:** 1.5.0  
 **License:** MIT

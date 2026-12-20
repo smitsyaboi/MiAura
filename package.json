@@ -1,6 +1,6 @@
 {
   "name": "miaura",
-  "version": "1.4.3",
+  "version": "1.5.0",
   "description": "A daily mood tracking Chrome extension with Frutiger Aero aesthetic",
   "type": "module",
   "scripts": {
